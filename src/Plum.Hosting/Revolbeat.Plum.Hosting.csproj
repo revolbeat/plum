@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <WarningsAsErrors>IL3058</WarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Revolbeat.Plum.Hosting</PackageId>
+    <IsPackable>True</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Failure" />
+    <PackageReference Include="Polyester" />
+    <PackageReference Include="Universe.Hosting.HostFxr" />
+  </ItemGroup>
+
+</Project>

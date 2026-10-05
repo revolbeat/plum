@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Plum.PluginLoader\Revolbeat.Plum.PluginLoader.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlumProtocolOutput>..\TestPluginLoader.Protocol</PlumProtocolOutput>
+  </PropertyGroup>
+
+</Project>

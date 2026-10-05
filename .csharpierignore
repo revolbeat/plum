@@ -1,0 +1,4 @@
+*.csproj
+messiah.slnx
+*.props
+*.targets

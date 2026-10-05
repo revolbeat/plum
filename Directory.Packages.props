@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <Cosine>0.1.0-preview.1.1</Cosine>
+    <Sapon>0.1.0</Sapon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Failure" Version="0.0.1-alpha.1.1" />
+    <PackageVersion Include="Polyester" Version="0.0.1-alpha.2.3" />
+    <PackageVersion Include="Revolbeat.Cosine.Models" Version="$(Cosine)" />
+    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageVersion Include="NUnit" Version="4.3.2" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.7.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="5.0.0" />
+    <PackageVersion Include="Revolbeat.Sapon.Build" Version="$(Sapon)" />
+    <PackageVersion Include="Universe.Hosting.HostFxr" Version="0.0.1-alpha.1.0" />
+  </ItemGroup>
+</Project>

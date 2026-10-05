@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <VersionPrefix>0.0.1-alpha.1.2</VersionPrefix>
+    <Author>Revolbeat</Author>
+    <Company>Revolbeat</Company>
+    <PackageProjectUrl>https://github.com/revolbeat/plum</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/revolbeat/plum</RepositoryUrl>
+    <RuntimeIdentifiers>win-x64;linux-x64;osx-x64;osx-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

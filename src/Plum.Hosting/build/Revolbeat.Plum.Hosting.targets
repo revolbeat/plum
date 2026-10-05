@@ -1,0 +1,11 @@
+<Project>
+  <Target Name="EnsurePublishNativeAot" BeforeTargets="Publish">
+    <Error Condition="'$(PublishAot)' != 'true'" Text="This project requires NativeAOT. Set PublishAot=true in the project file." />
+  </Target>
+
+  <Target Name="EnsureBuildNativeAot" BeforeTargets="Build">
+    <Warning
+      Condition="'$(PublishAot)' != 'true'"
+      Text="This package is intended for NativeAOT projects. Set PublishAot=true when publishing to use NativeAOT." />
+  </Target>
+</Project>
