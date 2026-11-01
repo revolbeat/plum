@@ -1,13 +1,16 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Plum.Configuration/Revolbeat.Plum.Configuration.csproj" />
+    <Project Path="src/Plum.SourceGenerator/Revolbeat.Plum.SourceGenerator.csproj" />
     <Project Path="src/Plum.Core/Revolbeat.Plum.Core.csproj" />
     <Project Path="src/Plum.Hosting/Revolbeat.Plum.Hosting.csproj" />
     <Project Path="src/Plum.PluginLoader/Revolbeat.Plum.PluginLoader.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/DotNetLib/DotNetLib.csproj" />
+    <Project Path="tests/Plum.UnitTests/Plum.UnitTests.csproj" />
+    <Project Path="tests/Plum.NativeFixture/Plum.NativeFixture.csproj" />
+    <Project Path="tests/Plum.NativeSmoke/Plum.NativeSmoke.csproj" />
     <Project Path="tests/TestPluginLoader.Protocol/TestPluginLoader.Protocol.csproj" />
     <Project Path="tests/TestPluginLoader/TestPluginLoader.csproj" />
+    <Project Path="tests/TestPluginLoader.Demo/TestPluginLoader.Demo.csproj" />
   </Folder>
 </Solution>

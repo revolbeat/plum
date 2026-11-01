@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Plum.Core\Revolbeat.Plum.Core.csproj" />
+    <PackageReference Include="Universe.MemoryPack" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -15,6 +15,12 @@
     <PackageReference Include="Failure" />
     <PackageReference Include="Polyester" />
     <PackageReference Include="Universe.Hosting.HostFxr" />
+    <PackageReference Include="Universe.Hosting.NetHost" />
+    <PackageReference Include="Universe.MemoryPack" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Plum.Core\Revolbeat.Plum.Core.csproj" />
   </ItemGroup>
 
 </Project>

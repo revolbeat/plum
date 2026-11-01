@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -10,11 +11,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Failure" />
     <PackageReference Include="Polyester" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Plum.Configuration\Revolbeat.Plum.Configuration.csproj" />
+    <PackageReference Include="Universe.MemoryPack" />
   </ItemGroup>
 
 </Project>

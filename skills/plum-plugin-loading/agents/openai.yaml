@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plum Plugin Loading"
+  short_description: "Implement managed loaders and share plugin contracts"

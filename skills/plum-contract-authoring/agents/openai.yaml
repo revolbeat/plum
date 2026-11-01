@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plum Contract Authoring"
+  short_description: "Author Plum protocols and AOT-safe payload codecs"

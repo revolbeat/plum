@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plum Production Validation"
+  short_description: "Package and qualify Plum on published native hosts"

@@ -1,17 +1,21 @@
 # Plum.PluginLoader
 
-The current managed loader prototype for Plum's host/loader contract. The
-intended execution environment is CoreCLR initialized by `Plum.Hosting`
-through HostFXR from a NativeAOT host application.
+Managed CoreCLR support for Plum's loader contract. `PlumLoaderBootstrap.Connect`
+validates endpoint descriptors and creates a native frame peer. `PluginLoadContext`
+resolves managed/native plugin dependencies and shares the actual Core assembly.
+Applications supply discovery policy and plugin behavior.
 
-An application can supply a custom loader with its own plugin discovery,
-dependency resolution, and managed plugin API. The agreed bootstrap entry
-point and host callback contract connect that loader to the host application.
+Client implementations are discovered through their contract interfaces, without
+role attributes. A loader DLL has one concrete, top-level, non-generic partial
+client class. The source generator supplies its private read-only `Host` property
+and guards binding against null, early access, and reuse.
 
-The prototype accepts `PluginLoaderContext`, invokes example `HostApi`
-callbacks, and attempts to load `MyPlugin.dll` through a collectible
-`AssemblyLoadContext`. Discovery, the message protocol, and lifecycle handling
-are still incomplete; this is not yet an end-to-end hosting implementation.
+The fixed loader ABI is `Revolbeat.Plum.Generated.PlumBootstrap.Connect`. The
+raw native fixture provides it by hand; the typed authoring demo uses the generated
+adapter and binds the host proxy before handshake readiness. `PluginClientBase`
+is optional and empty. Internally loaded plugins need no Plum connection entry
+point. `PluginLoadContext` can share explicitly supplied protocol assemblies from
+the default load context while resolving private plugin dependencies separately.
 
-See [usage scenarios](../../docs/specs/plugin-system.md) for the intended
-bootstrap and delegate-based message bridge.
+See the [milestone](../../docs/milestones/native-bridge.md),
+[typed milestone](../../docs/milestones/typed-rpc.md), and [walkthrough](../../docs/TUTORIAL.md).

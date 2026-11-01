@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plum.PluginLoader/Revolbeat.Plum.PluginLoader.csproj" />
+    <Compile Include="../Plum.NativeSmoke/SmokeProtocol.cs" Link="SmokeProtocol.cs" />
+  </ItemGroup>
+</Project>

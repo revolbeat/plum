@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plum Host Integration"
+  short_description: "Connect NativeAOT hosts to managed Plum loaders"

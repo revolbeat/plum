@@ -1,8 +1,0 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <PackageId>Revolbeat.Plum.Configuration</PackageId>
-    <IsPackable>True</IsPackable>
-  </PropertyGroup>
-
-</Project>

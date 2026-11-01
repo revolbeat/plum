@@ -1,14 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\TestPluginLoader.Protocol\TestPluginLoader.Protocol.csproj" />
     <ProjectReference Include="..\..\src\Plum.PluginLoader\Revolbeat.Plum.PluginLoader.csproj" />
+    <ProjectReference Include="../../src/Plum.SourceGenerator/Revolbeat.Plum.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PlumProtocolOutput>..\TestPluginLoader.Protocol</PlumProtocolOutput>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
 </Project>
