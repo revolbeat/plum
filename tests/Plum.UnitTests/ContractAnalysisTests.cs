@@ -208,7 +208,7 @@ public sealed class ContractAnalysisTests
         );
         Assert.That(source, Does.Contain("GetTypeInfo<global::Protocol.Payload>()"));
         Assert.That(source, Does.Contain("__plumArg0"));
-        Assert.That(source, Does.Contain("endpoint.InvokeAsync(1u"));
+        Assert.That(source, Does.Contain("endpoint.InvokeSegmentsAsync(1u"));
         Assert.That(source, Does.Not.Contain("Serialize(typeof("));
     }
 

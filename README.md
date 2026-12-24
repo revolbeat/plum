@@ -19,6 +19,7 @@ contract. The hosting implementation and message ABI are still being developed.
 - [Implemented native bridge milestone and verification](docs/milestones/native-bridge.md)
 - [Generated typed RPC and native demo](docs/milestones/typed-rpc.md)
 - [Installable AI agent skills for consuming applications](skills/README.md)
+- [NuGet publishing workflow and setup](docs/nuget-publishing.md)
 
 The v1 proposal uses marker interfaces for contract discovery, statically typed
 MemoryPack payloads, generated async proxies and dispatchers, and cooperative

@@ -1,6 +1,9 @@
 using Revolbeat.Plum.Core.Bridge;
 
+#pragma warning disable IDE0130
 namespace Revolbeat.Plum.PluginLoader;
+
+#pragma warning restore IDE0130
 
 /// <summary>Shared implementation behind a loader's fixed Connect entry point.</summary>
 public static class PlumLoaderBootstrap

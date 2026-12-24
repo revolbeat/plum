@@ -32,10 +32,12 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
     {
         public CancellationTokenSource Cancellation { get; } = new();
         public Task CancellationTask { get; set; } = Task.CompletedTask;
-        public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Completion { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Lock Sync { get; } = new();
         public bool Finished { get; set; }
         public bool CancellationRequested { get; set; }
+
         public void Dispose() => Cancellation.Dispose();
     }
 
@@ -56,31 +58,63 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
         Completion = Task.Run(PumpAsync);
     }
 
-    public async ValueTask<PlumRpcResult<ReadOnlyMemory<byte>>> InvokeAsync(
-        uint operationId, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken = default)
+    public ValueTask<PlumRpcResult<ReadOnlyMemory<byte>>> InvokeAsync(
+        uint operationId,
+        ReadOnlyMemory<byte> payload,
+        CancellationToken cancellationToken = default
+    ) => InvokeCoreAsync(operationId, payload, null, cancellationToken);
+
+    /// <summary>Invoke with serialized arguments in declaration order.</summary>
+    /// <remarks>Keep the segment arrays unchanged during submission, until this method returns.</remarks>
+    public ValueTask<PlumRpcResult<ReadOnlyMemory<byte>>> InvokeSegmentsAsync(
+        uint operationId,
+        byte[][] segments,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(segments);
+        return InvokeCoreAsync(operationId, default, segments, cancellationToken);
+    }
+
+    private async ValueTask<PlumRpcResult<ReadOnlyMemory<byte>>> InvokeCoreAsync(
+        uint operationId,
+        ReadOnlyMemory<byte> payload,
+        byte[][]? segments,
+        CancellationToken cancellationToken
+    )
     {
         ArgumentOutOfRangeException.ThrowIfZero(operationId);
         cancellationToken.ThrowIfCancellationRequested();
+        long payloadLength = segments is null
+            ? payload.Length
+            : PlumPayload.GetPackedLength(segments);
         Pending pending;
         CancellationTokenRegistration registration;
         lock (_submit)
         {
             if (_closed || !Peer.IsOpen)
                 return Failed(PlumRpcFaultCode.Closed, "The connection is closed.");
-            if (payload.Length > Peer.Limits.MaxFrameBytes - PlumFrame.HeaderSize)
-                return Failed(PlumRpcFaultCode.SerializationFailure, "The serialized request exceeds the frame limit.");
+            int maxBytes = Peer.Limits.MaxFrameBytes;
+            if (payloadLength > maxBytes - PlumFrame.HeaderSize)
+                return Failed(
+                    PlumRpcFaultCode.SerializationFailure,
+                    "The serialized request exceeds the frame limit."
+                );
             if (_outgoing.Count >= _maxCalls)
                 return Failed(PlumRpcFaultCode.Busy, "Outgoing call capacity is exhausted.");
             if (_nextRequest == ulong.MaxValue)
                 throw new InvalidOperationException("Plum request ID space exhausted.");
             pending = new(this, ++_nextRequest, cancellationToken);
             _outgoing.Add(pending.Id, pending);
-            registration = cancellationToken.UnsafeRegister(static state =>
-            {
-                Pending call = (Pending)state!;
-                if (call.Completion.TrySetCanceled(call.Token))
-                    _ = Task.Run(() => call.Owner.SendCancellation(call));
-            }, pending);
+            registration = cancellationToken.UnsafeRegister(
+                static state =>
+                {
+                    Pending call = (Pending)state!;
+                    if (call.Completion.TrySetCanceled(call.Token))
+                        _ = Task.Run(() => call.Owner.SendCancellation(call));
+                },
+                pending
+            );
             if (cancellationToken.IsCancellationRequested)
             {
                 _outgoing.Remove(pending.Id);
@@ -90,14 +124,45 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
             {
                 try
                 {
-                    PlumNativeStatus status = Peer.TrySend(new(PlumFrameKind.Request,
-                        Peer.Endpoint.SessionId, pending.Id, operationId, Payload: payload));
+                    PlumNativeStatus status;
+                    if (segments is null)
+                    {
+                        status = Peer.TrySend(
+                            new(
+                                PlumFrameKind.Request,
+                                Peer.Endpoint.SessionId,
+                                pending.Id,
+                                operationId,
+                                Payload: payload
+                            )
+                        );
+                    }
+                    else
+                    {
+                        byte[] request = PlumFrame.AllocateEncoded(
+                            PlumFrameKind.Request,
+                            Peer.Endpoint.SessionId,
+                            pending.Id,
+                            operationId,
+                            status: 0,
+                            (int)payloadLength,
+                            maxBytes
+                        );
+                        PlumPayload.WriteSegments(segments, request.AsSpan(PlumFrame.HeaderSize));
+                        status = Peer.TrySendRequest(request);
+                    }
                     pending.Sent = status == PlumNativeStatus.Accepted;
                     if (!pending.Sent)
                     {
                         _outgoing.Remove(pending.Id);
-                        pending.Completion.TrySetResult(Failed(status == PlumNativeStatus.Busy
-                            ? PlumRpcFaultCode.Busy : PlumRpcFaultCode.Closed, $"Request admission returned {status}."));
+                        pending.Completion.TrySetResult(
+                            Failed(
+                                status == PlumNativeStatus.Busy
+                                    ? PlumRpcFaultCode.Busy
+                                    : PlumRpcFaultCode.Closed,
+                                $"Request admission returned {status}."
+                            )
+                        );
                     }
                 }
                 catch
@@ -108,15 +173,24 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
                 }
             }
         }
-        try { return await pending.Completion.Task.ConfigureAwait(false); }
-        finally { registration.Dispose(); }
+        segments = null;
+        payload = default;
+        try
+        {
+            return await pending.Completion.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            registration.Dispose();
+        }
     }
 
     private void SendCancellation(Pending pending)
     {
         lock (_submit)
         {
-            if (_closed || !pending.Sent || !_outgoing.ContainsKey(pending.Id)) return;
+            if (_closed || !pending.Sent || !_outgoing.ContainsKey(pending.Id))
+                return;
             SendTerminal(new(PlumFrameKind.Cancel, Peer.Endpoint.SessionId, pending.Id));
         }
     }
@@ -149,7 +223,8 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
         }
         catch (Exception error)
         {
-            if (Peer.IsOpen) Peer.Abort(error);
+            if (Peer.IsOpen)
+                Peer.Abort(error);
         }
         finally
         {
@@ -157,12 +232,16 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
             {
                 _closed = true;
                 foreach (Pending pending in _outgoing.Values)
-                    pending.Completion.TrySetResult(Failed(PlumRpcFaultCode.Closed, "The connection was closed."));
+                    pending.Completion.TrySetResult(
+                        Failed(PlumRpcFaultCode.Closed, "The connection was closed.")
+                    );
                 _outgoing.Clear();
             }
             ulong[] ids;
-            lock (_handlersSync) ids = _incoming.Keys.ToArray();
-            foreach (ulong id in ids) CancelIncoming(id);
+            lock (_handlersSync)
+                ids = _incoming.Keys.ToArray();
+            foreach (ulong id in ids)
+                CancelIncoming(id);
         }
     }
 
@@ -182,7 +261,10 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
         }
         if (incoming is null)
         {
-            SendFault(frame.RequestId, new(PlumRpcFaultCode.Busy, "Incoming call capacity is exhausted."));
+            SendFault(
+                frame.RequestId,
+                new(PlumRpcFaultCode.Busy, "Incoming call capacity is exhausted.")
+            );
             return;
         }
         Incoming invocation = incoming;
@@ -194,28 +276,52 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
         try
         {
             bool canceledBeforeDispatch;
-            lock (incoming.Sync) canceledBeforeDispatch = incoming.CancellationRequested;
+            lock (incoming.Sync)
+                canceledBeforeDispatch = incoming.CancellationRequested;
             if (canceledBeforeDispatch)
             {
                 SendTerminal(new(PlumFrameKind.Canceled, Peer.Endpoint.SessionId, frame.RequestId));
                 return;
             }
             incoming.Cancellation.Token.ThrowIfCancellationRequested();
-            PlumRpcResult<ReadOnlyMemory<byte>> result = await _dispatch(frame.OperationId,
-                frame.Payload, incoming.Cancellation.Token).ConfigureAwait(false);
+            PlumRpcResult<ReadOnlyMemory<byte>> result = await _dispatch(
+                    frame.OperationId,
+                    frame.Payload,
+                    incoming.Cancellation.Token
+                )
+                .ConfigureAwait(false);
             switch (result.Value)
             {
                 case Success<ReadOnlyMemory<byte>>(ReadOnlyMemory<byte> payload):
                     if (payload.Length > Peer.Limits.MaxFrameBytes - PlumFrame.HeaderSize)
-                        SendFault(frame.RequestId, new(PlumRpcFaultCode.SerializationFailure, "The serialized result exceeds the frame limit."));
+                        SendFault(
+                            frame.RequestId,
+                            new(
+                                PlumRpcFaultCode.SerializationFailure,
+                                "The serialized result exceeds the frame limit."
+                            )
+                        );
                     else
-                        SendTerminal(new(PlumFrameKind.Response, Peer.Endpoint.SessionId, frame.RequestId, Payload: payload));
+                        SendTerminal(
+                            new(
+                                PlumFrameKind.Response,
+                                Peer.Endpoint.SessionId,
+                                frame.RequestId,
+                                Payload: payload
+                            )
+                        );
                     break;
                 case Failure<PlumRpcError>(PlumRpcError error):
                     SendFault(frame.RequestId, error);
                     break;
                 default:
-                    SendFault(frame.RequestId, new(PlumRpcFaultCode.RemoteFailure, "The handler returned an uninitialized result."));
+                    SendFault(
+                        frame.RequestId,
+                        new(
+                            PlumRpcFaultCode.RemoteFailure,
+                            "The handler returned an uninitialized result."
+                        )
+                    );
                     break;
             }
         }
@@ -225,7 +331,10 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
         }
         catch (Exception)
         {
-            SendFault(frame.RequestId, new(PlumRpcFaultCode.RemoteFailure, "The remote handler failed."));
+            SendFault(
+                frame.RequestId,
+                new(PlumRpcFaultCode.RemoteFailure, "The remote handler failed.")
+            );
         }
         finally
         {
@@ -235,10 +344,14 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
                 incoming.Finished = true;
                 cancellation = incoming.CancellationTask;
             }
-            try { await cancellation.ConfigureAwait(false); }
+            try
+            {
+                await cancellation.ConfigureAwait(false);
+            }
             catch (AggregateException) { }
             incoming.Dispose();
-            lock (_handlersSync) _incoming.Remove(frame.RequestId);
+            lock (_handlersSync)
+                _incoming.Remove(frame.RequestId);
             incoming.Completion.TrySetResult();
         }
     }
@@ -246,16 +359,25 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
     private void CancelIncoming(ulong id)
     {
         Incoming? incoming;
-        lock (_handlersSync) _incoming.TryGetValue(id, out incoming);
-        if (incoming is null) return; // A completed request may race its Cancel.
+        lock (_handlersSync)
+            _incoming.TryGetValue(id, out incoming);
+        if (incoming is null)
+            return; // A completed request may race its Cancel.
         lock (incoming.Sync)
         {
-            if (incoming.Finished || incoming.CancellationRequested) return;
+            if (incoming.Finished || incoming.CancellationRequested)
+                return;
             incoming.CancellationRequested = true;
             incoming.CancellationTask = Task.Run(async () =>
             {
-                try { await incoming.Cancellation.CancelAsync().ConfigureAwait(false); }
-                catch (AggregateException error) { Volatile.Write(ref _cancellationFailure, error); }
+                try
+                {
+                    await incoming.Cancellation.CancelAsync().ConfigureAwait(false);
+                }
+                catch (AggregateException error)
+                {
+                    Volatile.Write(ref _cancellationFailure, error);
+                }
             });
         }
     }
@@ -267,7 +389,9 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
             if (!_outgoing.TryGetValue(frame.RequestId, out Pending? pending))
                 throw new PlumProtocolException("Unsolicited or duplicate RPC completion.");
             if (frame.Kind == PlumFrameKind.Response)
-                pending.Completion.TrySetResult(PlumRpcResult<ReadOnlyMemory<byte>>.Success(frame.Payload));
+                pending.Completion.TrySetResult(
+                    PlumRpcResult<ReadOnlyMemory<byte>>.Success(frame.Payload)
+                );
             else if (frame.Kind == PlumFrameKind.Canceled)
                 pending.Completion.TrySetCanceled(new CancellationToken(canceled: true));
             else
@@ -286,8 +410,15 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
         byte[] text = Encoding.UTF8.GetBytes(error.Detail);
         if (text.Length > Math.Min(8192, Peer.Limits.MaxFrameBytes - PlumFrame.HeaderSize))
             text = "Remote diagnostic exceeded the limit."u8.ToArray();
-        SendTerminal(new(PlumFrameKind.Fault, Peer.Endpoint.SessionId, id,
-            Status: (int)error.Code, Payload: text));
+        SendTerminal(
+            new(
+                PlumFrameKind.Fault,
+                Peer.Endpoint.SessionId,
+                id,
+                Status: (int)error.Code,
+                Payload: text
+            )
+        );
     }
 
     private void SendTerminal(PlumFrame frame)
@@ -295,13 +426,22 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
         try
         {
             if (Peer.IsOpen && Peer.TrySend(frame) != PlumNativeStatus.Accepted)
-                Peer.Abort(new PlumProtocolException("A required RPC completion/control frame was rejected."));
+                Peer.Abort(
+                    new PlumProtocolException(
+                        "A required RPC completion/control frame was rejected."
+                    )
+                );
         }
-        catch (Exception error) { Peer.Abort(error); }
+        catch (Exception error)
+        {
+            Peer.Abort(error);
+        }
     }
 
-    private static PlumRpcResult<ReadOnlyMemory<byte>> Failed(PlumRpcFaultCode code, string detail) =>
-        PlumRpcResult<ReadOnlyMemory<byte>>.Failure(new(code, detail));
+    private static PlumRpcResult<ReadOnlyMemory<byte>> Failed(
+        PlumRpcFaultCode code,
+        string detail
+    ) => PlumRpcResult<ReadOnlyMemory<byte>>.Failure(new(code, detail));
 
     public async ValueTask DisposeAsync()
     {
@@ -313,7 +453,8 @@ public sealed class PlumRpcEndpoint : IAsyncDisposable
     {
         await Completion.ConfigureAwait(false);
         Task[] handlers;
-        lock (_handlersSync) handlers = _incoming.Values.Select(call => call.Completion.Task).ToArray();
+        lock (_handlersSync)
+            handlers = _incoming.Values.Select(call => call.Completion.Task).ToArray();
         await Task.WhenAll(handlers).ConfigureAwait(false);
     }
 }

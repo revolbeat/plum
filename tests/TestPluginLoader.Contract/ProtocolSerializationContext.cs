@@ -1,8 +1,8 @@
 using MemoryPack;
-using TestPluginLoader.Protocol.Errors;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract.Errors;
+using TestPluginLoader.Contract.Models;
 
-namespace TestPluginLoader.Protocol;
+namespace TestPluginLoader.Contract;
 
 [MemoryPackSerializable<string>]
 [MemoryPackSerializable<PluginManifest>]
@@ -31,4 +31,5 @@ namespace TestPluginLoader.Protocol;
 [MemoryPackSerializable<Int128>]
 [MemoryPackSerializable<UInt128>]
 [MemoryPackSerializable<byte[]>]
+[MemoryPackSerializable<int>]
 public partial class ProtocolSerializationContext : MemoryPackSerializerContext;

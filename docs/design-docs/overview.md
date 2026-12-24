@@ -32,7 +32,7 @@ explicit ABI with defined data layout and lifetime rules.
 | Host application | NativeAOT executable; owns application state and host message handling. |
 | `Plum.Hosting` | Host-side integration with HostFXR; obtains the managed loader entry point and supplies host callbacks. |
 | Custom assembly loader | Runs under CoreCLR; implements plugin discovery, assembly/dependency resolution, and adaptation to the host bridge. |
-| `Plum.PluginLoader` | Managed bootstrap adapter and loader utilities. Applications supply the loader behavior. |
+| `Plum.PluginLoader` | Managed bootstrap adapter. Applications supply the loader behavior. |
 | Contract definitions | Host and client interfaces derived from the Core markers, DTOs, and proposed identity/serialization metadata. |
 | Analyzer and source generator | Interface/contract validation, private Host, generated typed proxies/dispatchers/codecs/descriptors and fixed loader bootstrap. |
 

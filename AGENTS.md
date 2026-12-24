@@ -10,7 +10,7 @@ explicit native ABI carries byte messages between the two runtimes.
   handshake, queue limits, and peer lifetime.
 - `src/Plum.Hosting`: host-side NetHost/HostFXR integration, connection ownership,
   and typed hosting results and errors.
-- `src/Plum.PluginLoader`: managed bootstrap and assembly/dependency loading.
+- `src/Plum.PluginLoader`: managed bootstrap and loader activation.
 - `src/Plum.SourceGenerator`: Roslyn analyzer, client discovery, and generation
   of the private `Host` property.
 - `tests/Plum.UnitTests`: NUnit tests for transport, hosting, and source generation.

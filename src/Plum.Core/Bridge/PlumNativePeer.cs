@@ -217,6 +217,15 @@ public sealed class PlumNativePeer : IAsyncDisposable
                 "Application frames must belong to this session.",
                 nameof(frame)
             );
+        return TrySendCore(frame, null);
+    }
+
+    // The RPC endpoint writes and validates this request for the current session before sending.
+    internal PlumNativeStatus TrySendRequest(byte[] encodedRequest) =>
+        TrySendCore(null, encodedRequest);
+
+    private PlumNativeStatus TrySendCore(PlumFrame? frame, byte[]? encodedRequest)
+    {
         lock (_sendSync)
         {
             int maxBytes;
@@ -226,10 +235,13 @@ public sealed class PlumNativePeer : IAsyncDisposable
                     throw new InvalidOperationException("The connection is not open.");
                 maxBytes = _limits.MaxFrameBytes;
             }
-            PlumNativeStatus status = InvokeRemote(frame.Encode(maxBytes));
+            PlumNativeStatus status = InvokeRemote(encodedRequest ?? frame!.Encode(maxBytes));
             if (
                 status != PlumNativeStatus.Accepted
-                && !(status == PlumNativeStatus.Busy && frame.Kind == PlumFrameKind.Request)
+                && !(
+                    status == PlumNativeStatus.Busy
+                    && (frame is null || frame.Kind == PlumFrameKind.Request)
+                )
             )
                 Finish(new PlumTransportException(status));
             return status;
@@ -255,9 +267,12 @@ public sealed class PlumNativePeer : IAsyncDisposable
     {
         lock (_sync)
         {
-            if (_rpcQueues) throw new InvalidOperationException("A native peer can own only one RPC endpoint.");
+            if (_rpcQueues)
+                throw new InvalidOperationException("A native peer can own only one RPC endpoint.");
             if (_limits.MaxQueuedFrames < 2 || _limits.MaxQueuedBytes < 2 * _limits.MaxFrameBytes)
-                throw new ArgumentException("Typed RPC needs at least two queued frames and twice the maximum frame size in queue bytes.");
+                throw new ArgumentException(
+                    "Typed RPC needs at least two queued frames and twice the maximum frame size in queue bytes."
+                );
             _rpcQueues = true;
         }
     }
@@ -347,8 +362,14 @@ public sealed class PlumNativePeer : IAsyncDisposable
                 throw new PlumProtocolException("Application frame received before handshake.");
             if (control && _queuedControls >= 16)
                 throw new PlumProtocolException("Control queue capacity exceeded.");
-            if (_rpcQueues && kind == PlumFrameKind.Request &&
-                (_queuedRequests >= _limits.MaxQueuedFrames / 2 || bytes.Length > _limits.MaxQueuedBytes / 2 - _queuedRequestBytes))
+            if (
+                _rpcQueues
+                && kind == PlumFrameKind.Request
+                && (
+                    _queuedRequests >= _limits.MaxQueuedFrames / 2
+                    || bytes.Length > _limits.MaxQueuedBytes / 2 - _queuedRequestBytes
+                )
+            )
                 return PlumNativeStatus.Busy;
             if (
                 !control
@@ -568,8 +589,14 @@ public sealed class PlumNativePeer : IAsyncDisposable
     {
         lock (_sendSync)
         {
-            try { SendControl(new(PlumFrameKind.Close, Endpoint.SessionId)); }
-            finally { Finish(error); }
+            try
+            {
+                SendControl(new(PlumFrameKind.Close, Endpoint.SessionId));
+            }
+            finally
+            {
+                Finish(error);
+            }
         }
     }
 

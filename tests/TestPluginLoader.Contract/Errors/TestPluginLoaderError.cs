@@ -1,7 +1,7 @@
 using MemoryPack;
 using Polyester.Error;
 
-namespace TestPluginLoader.Protocol.Errors;
+namespace TestPluginLoader.Contract.Errors;
 
 [MemoryPackable]
 public readonly partial struct TestPluginLoaderError : IError

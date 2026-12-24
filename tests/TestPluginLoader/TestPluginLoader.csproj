@@ -1,9 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\TestPluginLoader.Protocol\TestPluginLoader.Protocol.csproj" />
+    <ProjectReference Include="..\TestPluginLoader.Contract\TestPluginLoader.Contract.csproj" />
     <ProjectReference Include="..\..\src\Plum.PluginLoader\Revolbeat.Plum.PluginLoader.csproj" />
-    <ProjectReference Include="../../src/Plum.SourceGenerator/Revolbeat.Plum.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\Plum.SourceGenerator\Revolbeat.Plum.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -8,16 +8,22 @@ namespace Revolbeat.Plum.Hosting;
 /// <summary>Creates explicitly bound typed connections to managed loader DLLs.</summary>
 public sealed class Plum
 {
+#pragma warning disable CA1822
     public async ValueTask<PlumResult<PlumConnection<TClient>>> ConnectAsync<TClient, THost>(
-        THost host, IPlumBinding<TClient, THost> binding, PlumLoaderOptions options,
-        CancellationToken cancellationToken = default)
+        THost host,
+        IPlumBinding<TClient, THost> binding,
+        PlumLoaderOptions options,
+        CancellationToken cancellationToken = default
+    )
         where TClient : class, IPlumClientContractBase<THost>
         where THost : class, IPlumHostContractBase
+#pragma warning restore CA1822
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(binding);
-        PlumResult<PlumNativeConnection> result = await PlumNativeHost.ConnectAsync(
-            binding.Manifest, options, cancellationToken).ConfigureAwait(false);
+        PlumResult<PlumNativeConnection> result = await PlumNativeHost
+            .ConnectAsync(binding.Manifest, options, cancellationToken)
+            .ConfigureAwait(false);
         if (result.Value is Failure<PlumError>(var error))
             return PlumResult<PlumConnection<TClient>>.Failure(error);
         if (result.Value is not Success<PlumNativeConnection>(PlumNativeConnection native))
@@ -31,7 +37,8 @@ public sealed class Plum
         }
         catch
         {
-            if (endpoint is not null) await endpoint.DisposeAsync().ConfigureAwait(false);
+            if (endpoint is not null)
+                await endpoint.DisposeAsync().ConfigureAwait(false);
             await native.DisposeAsync().ConfigureAwait(false);
             throw;
         }

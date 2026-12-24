@@ -3,50 +3,53 @@ using System.Numerics;
 using MemoryPack;
 using NUnit.Framework;
 using Polyester;
-using Revolbeat.Plum.Core;
 using Revolbeat.Plum.Core.Rpc;
-using Revolbeat.Plum.PluginLoader;
-using TestPluginLoader.Protocol;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract;
+using TestPluginLoader.Contract.Models;
 
 namespace Plum.UnitTests;
 
-public sealed class GeneratedBindingTests
+internal sealed partial class GeneratedBindingTestClient : ITestPluginClient
 {
-    private sealed class Client : ITestPluginLoaderProtocol
+    public int Calls;
+
+    public Task<InstalledPlugin> InstallAsync(
+        PluginManifest plugin,
+        CancellationToken cancellationToken = default
+    )
     {
-        public int Calls;
-
-        public Task<InstalledPlugin> InstallAsync(
-            PluginManifest plugin,
-            CancellationToken cancellationToken = default
-        )
-        {
-            Calls++;
-            return Task.FromResult(new InstalledPlugin(plugin.Id, "directory"));
-        }
-
-        public Task<LoaderResult<StrategyStarted>> StartStrategyAsync(
-            StrategyRequest request,
-            CancellationToken cancellationToken = default
-        ) =>
-            Task.FromResult(
-                LoaderResult<StrategyStarted>.Success(new(request.PluginId, request.StrategyId))
-            );
-
-        public ValueTask<ProtocolValues> EchoValuesAsync(
-            ProtocolValues values,
-            CancellationToken cancellationToken = default
-        ) => ValueTask.FromResult(values);
+        Calls++;
+        return Task.FromResult(new InstalledPlugin(plugin.Id, "directory"));
     }
 
+    public Task<LoaderResult<StrategyStarted>> StartStrategyAsync(
+        StrategyRequest request,
+        CancellationToken cancellationToken = default
+    ) =>
+        Task.FromResult(
+            LoaderResult<StrategyStarted>.Success(new(request.PluginId, request.StrategyId))
+        );
+
+    public ValueTask<ProtocolValues> EchoValuesAsync(
+        ProtocolValues values,
+        CancellationToken cancellationToken = default
+    ) => ValueTask.FromResult(values);
+
+    public ValueTask<int> BenchmarkLengthAsync(
+        byte[] payload,
+        CancellationToken cancellationToken
+    ) => ValueTask.FromResult(payload.Length);
+
+    public ValueTask<int> GetBenchmarkProbeEntriesAsync() => ValueTask.FromResult(0);
+}
+
+public sealed class GeneratedBindingTests
+{
     [Test]
     public async Task GeneratedDispatcherRejectsMalformedPayloadAndUnknownOperations()
     {
-        Client client = new();
-        PlumDispatch dispatch = ITestPluginLoaderProtocolBindings.Instance.CreateClientDispatcher(
-            client
-        );
+        GeneratedBindingTestClient client = new();
+        PlumDispatch dispatch = ITestPluginClientBindings.Instance.CreateClientDispatcher(client);
         PlumRpcResult<ReadOnlyMemory<byte>> malformed = await dispatch(
             1,
             new byte[] { 255 },
@@ -80,37 +83,24 @@ public sealed class GeneratedBindingTests
             Is.EqualTo(PlumRpcFaultCode.InvalidPayload)
         );
         PlumRpcResult<ReadOnlyMemory<byte>> unknown = await dispatch(999, default, default);
-        Assert.That(
-            ((Failure<PlumRpcError>)unknown.Value).Error.Code,
-            Is.EqualTo(PlumRpcFaultCode.UnknownOperation)
-        );
-        Assert.That(client.Calls, Is.Zero);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                ((Failure<PlumRpcError>)unknown.Value).Error.Code,
+                Is.EqualTo(PlumRpcFaultCode.UnknownOperation)
+            );
+            Assert.That(client.Calls, Is.Zero);
+        }
+
         PlumRpcResult<ReadOnlyMemory<byte>> accepted = await dispatch(
             1,
             PlumPayload.Pack(valid),
             default
         );
-        Assert.That(accepted.IsSuccessful, Is.True);
-        Assert.That(client.Calls, Is.EqualTo(1));
-    }
-
-    [Test]
-    public void PluginContextSharesOnlyExplicitCompatibleContractAssemblies()
-    {
-        System.Reflection.Assembly protocol = typeof(ITestPluginHostProtocol).Assembly;
-        PluginLoadContext context = new(protocol.Location, [protocol]);
-        try
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(context.LoadFromAssemblyName(protocol.GetName()), Is.SameAs(protocol));
-            System.Reflection.Assembly core = typeof(IPlumHostContractBase).Assembly;
-            Assert.That(context.LoadFromAssemblyName(core.GetName()), Is.SameAs(core));
-            System.Reflection.AssemblyName incompatible = protocol.GetName();
-            incompatible.Version = new Version(99, 0, 0, 0);
-            Assert.Throws<FileLoadException>(() => context.LoadFromAssemblyName(incompatible));
-        }
-        finally
-        {
-            context.Unload();
+            Assert.That(accepted.IsSuccessful, Is.True);
+            Assert.That(client.Calls, Is.EqualTo(1));
         }
     }
 
@@ -134,16 +124,19 @@ public sealed class GeneratedBindingTests
                 context.GetTypeInfo<BigInteger>()
             );
             byte[] expected = value.ToByteArray();
-            Assert.That(encoded.Length, Is.EqualTo(sizeof(int) + expected.Length));
-            Assert.That(
-                BinaryPrimitives.ReadInt32LittleEndian(encoded),
-                Is.EqualTo(expected.Length)
-            );
-            Assert.That(encoded.AsSpan(sizeof(int)).ToArray(), Is.EqualTo(expected));
-            Assert.That(
-                MemoryPackSerializer.Deserialize(encoded, context.GetTypeInfo<BigInteger>()),
-                Is.EqualTo(value)
-            );
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(encoded, Has.Length.EqualTo(sizeof(int) + expected.Length));
+                Assert.That(
+                    BinaryPrimitives.ReadInt32LittleEndian(encoded),
+                    Is.EqualTo(expected.Length)
+                );
+                Assert.That(encoded.AsSpan(sizeof(int)).ToArray(), Is.EqualTo(expected));
+                Assert.That(
+                    MemoryPackSerializer.Deserialize(encoded, context.GetTypeInfo<BigInteger>()),
+                    Is.EqualTo(value)
+                );
+            }
         }
     }
 }

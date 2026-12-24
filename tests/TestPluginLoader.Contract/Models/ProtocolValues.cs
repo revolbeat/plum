@@ -1,7 +1,7 @@
 using System.Numerics;
 using MemoryPack;
 
-namespace TestPluginLoader.Protocol.Models;
+namespace TestPluginLoader.Contract.Models;
 
 [MemoryPackable]
 public sealed partial class ProtocolValues

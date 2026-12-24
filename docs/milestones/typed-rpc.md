@@ -65,6 +65,14 @@ limit. A required terminal/control frame that still cannot be accepted fails
 the connection; accepted calls are never silently abandoned. Payload segments
 carry checked little-endian lengths and reject truncation or trailing data.
 
+Generated proxies in both directions pass their serialized arguments to
+`PlumRpcEndpoint.InvokeSegmentsAsync`. This API checks the packed length
+against the negotiated frame limit, then writes the segment lengths and bytes
+directly into the outgoing request frame. That frame uses the same wire
+format as a request submitted through `InvokeAsync` with a packed payload.
+The published NativeAOT comparison and opt-in demo invocation are documented
+in the [generated RPC request benchmark](rpc-request-benchmark.md).
+
 Pre-canceled calls send no request. A cancellation race completes the local wait
 once with the original caller token; accepted requests get a queued Cancel.
 Incoming cancellation is coalesced and executes off native callbacks and the
@@ -79,9 +87,9 @@ admission until their handlers exit. Strict process-wide quarantine accounting
 across several already-active sessions still needs release qualification.
 HostFXR and native thunks remain process-rooted/non-collectible.
 
-`PluginLoadContext` accepts an explicit default-context protocol assembly allowlist,
-shares Core, rejects incompatible shared identities, and resolves managed/native
-plugin dependencies. Plugin discovery/install policy remains application code.
+The application loader owns plugin discovery, install policy, and managed and
+native dependency resolution. Share Core and any application protocol
+assemblies that need a common identity across the plugin boundary.
 The demo records installations in memory; it does not install files.
 
 ## Pinned MemoryPack compatibility
@@ -107,9 +115,9 @@ published native target; a passing compile or JIT round trip is insufficient.
 
 ## Verification
 
-Current checks: 117 NUnit tests pass with zero failures/skips; the solution builds
-with zero errors. Both published native suites pass on Windows x64. The JIT unit
-test runner emits the existing HostFXR NativeAOT advisory.
+The full solution builds with zero errors, and 126 NUnit tests pass with zero
+failures or skips. Both published native suites pass on Windows x64. The JIT
+unit test runner emits the existing HostFXR NativeAOT advisory.
 
 From the repository root in PowerShell:
 

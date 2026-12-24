@@ -53,48 +53,12 @@ collisions in the consuming compilation.
 Only the managed CoreCLR loader dynamically loads plugins. NativeAOT talks to it
 through byte RPC; managed references never cross that boundary.
 
-`PluginLoadContext` is collectible and automatically shares the actual Core
-assembly. Explicitly supply the application's actual default-context protocol
-and plugin API assemblies too. The following helper has no application-specific
-type dependencies:
-
-```csharp
-using System.Reflection;
-using Revolbeat.Plum.PluginLoader;
-
-namespace ApplicationPluginLoading;
-
-internal static class PluginLoading
-{
-    public static (PluginLoadContext Context, Assembly Assembly) Load(
-        string pluginPath, IEnumerable<Assembly> sharedContracts)
-    {
-        string absolutePath = Path.GetFullPath(pluginPath);
-        PluginLoadContext context = new(absolutePath, sharedContracts);
-        try
-        {
-            Assembly assembly = context.LoadFromAssemblyPath(absolutePath);
-            return (context, assembly);
-        }
-        catch
-        {
-            context.Unload();
-            throw;
-        }
-    }
-}
-```
-
-The caller owns activation and lifetime, and translates expected external load
-faults to its typed domain failures at the application boundary. The helper's
-catch releases its failed context before preserving the original exception.
-
-Shared assemblies must be in `AssemblyLoadContext.Default`; use the real
-assemblies containing the consumer's interfaces. The context rejects conflicting
-shared identities and incompatible requested full identities. Same-named types
-from different assembly instances are different CLR types. Inspect assembly full
-names/load contexts for failed casts; do not load private protocol/Core copies or
-share every dependency indiscriminately.
+The application loader supplies its own collectible assembly load context and
+owns activation and lifetime. Share the actual Core, protocol, and plugin API
+assemblies from `AssemblyLoadContext.Default` to preserve their CLR type identity.
+Reject incompatible shared assembly identities. Use the assembly full names and
+load contexts to diagnose failed casts. Release the context after failed
+activation and translate expected load faults at the application boundary.
 
 `AssemblyDependencyResolver` handles plugin-private managed/native dependencies.
 Deploy their files and resolver metadata. Plum does not discover/install files,

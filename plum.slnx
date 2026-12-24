@@ -9,7 +9,7 @@
     <Project Path="tests/Plum.UnitTests/Plum.UnitTests.csproj" />
     <Project Path="tests/Plum.NativeFixture/Plum.NativeFixture.csproj" />
     <Project Path="tests/Plum.NativeSmoke/Plum.NativeSmoke.csproj" />
-    <Project Path="tests/TestPluginLoader.Protocol/TestPluginLoader.Protocol.csproj" />
+    <Project Path="tests/TestPluginLoader.Contract/TestPluginLoader.Contract.csproj" />
     <Project Path="tests/TestPluginLoader/TestPluginLoader.csproj" />
     <Project Path="tests/TestPluginLoader.Demo/TestPluginLoader.Demo.csproj" />
   </Folder>

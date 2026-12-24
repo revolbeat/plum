@@ -1,9 +1,9 @@
-using TestPluginLoader.Protocol;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract;
+using TestPluginLoader.Contract.Models;
 
-internal sealed class GreatWorkDemoHostApi : ITestPluginHostProtocol
+internal sealed class GreatWorkDemoHostApi : ITestPluginHost
 {
-    public ITestPluginLoaderProtocol? Client { get; set; }
+    public ITestPluginClient? Client { get; set; }
     public int DirectoryCalls;
     public bool PauseRequests;
     public TaskCompletionSource Paused { get; } =
@@ -11,6 +11,16 @@ internal sealed class GreatWorkDemoHostApi : ITestPluginHostProtocol
     public TaskCompletionSource CancellationObserved { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     public int ReentrantCalls;
+
+    internal SemaphoreSlim BenchmarkEntries { get; } = new(0);
+    internal TaskCompletionSource ReleaseBenchmarkCalls { get; } =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task HoldBenchmarkCallAsync(CancellationToken cancellationToken = default)
+    {
+        BenchmarkEntries.Release();
+        return ReleaseBenchmarkCalls.Task.WaitAsync(cancellationToken);
+    }
 
     public async Task<string> GetPluginDirectoryAsync(
         string pluginId,

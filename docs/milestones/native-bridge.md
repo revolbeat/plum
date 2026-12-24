@@ -45,9 +45,8 @@ part of contract tooling, not the complete typed RPC design.
   process lifetime: unloading/reloading it after a failed connection previously
   broke subsequent runtime initialization. Disposing a session does not unload
   CoreCLR. Core and native receive thunks must remain non-collectible.
-- `PluginLoadContext` resides in PluginLoader, shares the actual Core assembly,
-  and resolves native dependencies. Application protocol assembly sharing is
-  not yet implemented.
+- This milestone introduced collectible plugin loading. The application loader
+  now owns managed and native plugin dependency resolution.
 
 To opt a client project into generation during this milestone:
 

@@ -15,6 +15,6 @@
     <PackageVersion Include="NUnit3TestAdapter" Version="5.0.0" />
     <PackageVersion Include="Universe.Hosting.HostFxr" Version="$(Hosting)" />
     <PackageVersion Include="Universe.Hosting.NetHost" Version="$(Hosting)" />
-    <PackageVersion Include="Universe.MemoryPack" Version="1.31.0" />
+    <PackageVersion Include="Universe.MemoryPack" Version="[1.31.0]" />
   </ItemGroup>
 </Project>

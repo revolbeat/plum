@@ -8,7 +8,7 @@
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\TestPluginLoader.Protocol\TestPluginLoader.Protocol.csproj" />
+    <ProjectReference Include="..\TestPluginLoader.Contract\TestPluginLoader.Contract.csproj" />
     <ProjectReference Include="..\..\src\Plum.Hosting\Revolbeat.Plum.Hosting.csproj" />
   </ItemGroup>
 </Project>

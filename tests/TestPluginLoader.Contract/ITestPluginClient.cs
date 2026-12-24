@@ -1,12 +1,12 @@
 using Revolbeat.Plum.Core;
 using Revolbeat.Plum.Core.CompilerServices;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract.Models;
 
-namespace TestPluginLoader.Protocol;
+namespace TestPluginLoader.Contract;
 
 /// <summary>Services implemented by the loader and called by the host.</summary>
-[PlumContract("plum.demo.loader", 1, typeof(ProtocolSerializationContext))]
-public interface ITestPluginLoaderProtocol : IPlumClientContractBase<ITestPluginHostProtocol>
+[PlumContract("plum.demo.loader", version: 1, typeof(ProtocolSerializationContext))]
+public interface ITestPluginClient : IPlumClientContractBase<ITestPluginHost>
 {
     [PlumOperation(1)]
     Task<InstalledPlugin> InstallAsync(
@@ -25,4 +25,13 @@ public interface ITestPluginLoaderProtocol : IPlumClientContractBase<ITestPlugin
         ProtocolValues values,
         CancellationToken cancellationToken = default
     );
+
+    [PlumOperation(4)]
+    ValueTask<int> BenchmarkLengthAsync(
+        byte[] payload,
+        CancellationToken cancellationToken = default
+    );
+
+    [PlumOperation(5)]
+    ValueTask<int> GetBenchmarkProbeEntriesAsync();
 }

@@ -67,20 +67,19 @@ introduce arbitrary CLR types into an already-published NativeAOT executable.
 | --- | --- |
 | `Plum.Core` | Markers, contract metadata attributes, ABI definitions, transport-independent connection state, and public failure/lifetime abstractions. Must remain AOT-compatible. |
 | `Plum.Hosting` | HostFXR integration, host bootstrap, generated-binding consumption, and host connection ownership. |
-| `Plum.PluginLoader` | CoreCLR bootstrap adapter, loader activation, and optional assembly-load-context utilities. |
+| `Plum.PluginLoader` | CoreCLR bootstrap adapter and loader activation. |
 | `Plum.SourceGenerator` | Contract, payload, implementation, and serializer-context diagnostics, plus incremental generation of typed proxies, dispatchers, codecs, descriptors, and bootstrap/factory adapters. One tooling assembly; no runtime assembly loading. |
 | Application protocol project | Both contract interfaces, DTOs, explicit serialization context, and protocol version. References Core and the pinned MemoryPack package. |
 | Application loader | Discovery, dependency resolution policy, plugin APIs, and business behavior. |
 
-`PluginLoadContext` now lives in PluginLoader: it is a CoreCLR-only
-responsibility. A loader base class is optional; `PluginClientBase` must not
-become necessary for communication. The unused `IPlumServiceBase` was removed.
+`PluginClientBase` remains optional for communication. The unused
+`IPlumServiceBase` was removed.
 
 Within CoreCLR, share the exact Core/protocol assemblies required for interface
 identity through an explicit allowlist in the default load context; resolve
 plugin-private dependencies inside each plugin's context. Include native
-dependency resolution. The implementation shares the actual Core assembly;
-an application protocol allowlist is still required for typed plugin loading.
+dependency resolution. For typed plugin loading, explicitly share Core and the
+application protocol assemblies through the application's load context.
 
 ## 4. Contract discovery and method rules
 

@@ -120,7 +120,8 @@ public static class PlumNativeHost
         }
         catch (Exception error)
             when (error
-                    is PlumProtocolException or ObjectDisposedException
+                    is PlumProtocolException
+                        or ObjectDisposedException
                         or TimeoutException
                         or IOException
                         or BadImageFormatException
@@ -139,7 +140,9 @@ public static class PlumNativeHost
                 PlumTransportException transport => new TransportFailure(transport.Status),
                 PlumProtocolException protocol => new ProtocolFailure(protocol.Message),
                 TimeoutException timeout => new ConnectionTimeout(timeout.Message),
-                ObjectDisposedException => new ProtocolFailure("The peer closed before connection initialization completed."),
+                ObjectDisposedException => new ProtocolFailure(
+                    "The peer closed before connection initialization completed."
+                ),
                 _ when initializingRuntime => new RuntimeFailure(
                     "initialize loader runtime",
                     new ConnectionFailureDetail(error.Message)

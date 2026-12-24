@@ -2,21 +2,24 @@ using System.Runtime.CompilerServices;
 using Polyester;
 using Revolbeat.Plum.Hosting;
 using Revolbeat.Plum.Hosting.Errors;
-using TestPluginLoader.Protocol;
-using TestPluginLoader.Protocol.Errors;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract;
+using TestPluginLoader.Contract.Errors;
+using TestPluginLoader.Contract.Models;
 
-if (args.Length != 1)
-    throw new ArgumentException("Pass the absolute managed TestPluginLoader.dll path.");
+bool benchmark = args is [_, "--benchmark"];
+if (args.Length != 1 && !benchmark)
+    throw new ArgumentException(
+        "Pass the managed TestPluginLoader.dll path and optionally --benchmark."
+    );
 if (RuntimeFeature.IsDynamicCodeSupported)
     throw new InvalidOperationException("Run the published NativeAOT demo executable.");
 string loader = Path.GetFullPath(args[0]);
 Plum plum = new();
 GreatWorkDemoHostApi host = new();
-PlumResult<PlumConnection<ITestPluginLoaderProtocol>> result = await plum.ConnectAsync(
+PlumResult<PlumConnection<ITestPluginClient>> result = await plum.ConnectAsync(
     host,
-    ITestPluginLoaderProtocolBindings.Instance,
-    new PlumLoaderOptions
+    binding: ITestPluginClientBindings.Instance,
+    options: new PlumLoaderOptions
     {
         AssemblyPath = loader,
         RuntimeConfigPath = Path.ChangeExtension(loader, ".runtimeconfig.json"),
@@ -30,12 +33,17 @@ if (result is Failure<PlumError>(var error))
 }
 if (
     result
-    is not Success<PlumConnection<ITestPluginLoaderProtocol>>
-    (PlumConnection<ITestPluginLoaderProtocol> connected)
+    is not Success<PlumConnection<ITestPluginClient>>
+    (PlumConnection<ITestPluginClient> connected)
 )
     throw new InvalidOperationException("Uninitialized connection result.");
-await using PlumConnection<ITestPluginLoaderProtocol> connection = connected;
+await using PlumConnection<ITestPluginClient> connection = connected;
 host.Client = connection.Client;
+if (benchmark)
+{
+    await RpcRequestBenchmark.RunAsync(connection.Client, host);
+    return 0;
+}
 Task<InstalledPlugin>[] calls =
 [
     .. Enumerable

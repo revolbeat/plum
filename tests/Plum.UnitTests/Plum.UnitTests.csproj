@@ -10,10 +10,11 @@
     <PackageReference Include="NUnit3TestAdapter" />
     <PackageReference Include="NUnit.Analyzers" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-    <ProjectReference Include="../../src/Plum.SourceGenerator/Revolbeat.Plum.SourceGenerator.csproj" />
+    <PackageReference Include="Universe.MemoryPack" />
+    <ProjectReference Include="../../src/Plum.SourceGenerator/Revolbeat.Plum.SourceGenerator.csproj" OutputItemType="Analyzer" />
     <ProjectReference Include="../../src/Plum.Core/Revolbeat.Plum.Core.csproj" />
     <ProjectReference Include="../../src/Plum.Hosting/Revolbeat.Plum.Hosting.csproj" />
     <ProjectReference Include="../../src/Plum.PluginLoader/Revolbeat.Plum.PluginLoader.csproj" />
-    <ProjectReference Include="../TestPluginLoader.Protocol/TestPluginLoader.Protocol.csproj" />
+    <ProjectReference Include="../TestPluginLoader.Contract/TestPluginLoader.Contract.csproj" />
   </ItemGroup>
 </Project>

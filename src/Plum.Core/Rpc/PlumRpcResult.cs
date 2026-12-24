@@ -28,4 +28,7 @@ public sealed class PlumInvocationException(PlumRpcError error) : Exception(erro
 }
 
 public delegate ValueTask<PlumRpcResult<ReadOnlyMemory<byte>>> PlumDispatch(
-    uint operationId, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken);
+    uint operationId,
+    ReadOnlyMemory<byte> payload,
+    CancellationToken cancellationToken
+);

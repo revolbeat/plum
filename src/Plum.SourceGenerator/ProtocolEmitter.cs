@@ -102,13 +102,9 @@ internal static class ProtocolEmitter
                     $"global::MemoryPack.MemoryPackSerializer.Serialize({Parameter(method, parameter)}, _context.GetTypeInfo<{Type(parameter.Type)}>())"
                 )
                 .ToArray();
+            source.AppendLine("byte[][] request = [" + string.Join(", ", serialized) + "];");
             source.AppendLine(
-                "byte[] request = global::Revolbeat.Plum.Core.Rpc.PlumPayload.Pack("
-                    + string.Join(", ", serialized)
-                    + ");"
-            );
-            source.AppendLine(
-                $"global::Revolbeat.Plum.Core.Rpc.PlumRpcResult<global::System.ReadOnlyMemory<byte>> response = await endpoint.InvokeAsync({operation.Id}u, request, {token}).ConfigureAwait(false);"
+                $"global::Revolbeat.Plum.Core.Rpc.PlumRpcResult<global::System.ReadOnlyMemory<byte>> response = await endpoint.InvokeSegmentsAsync({operation.Id}u, request, {token}).ConfigureAwait(false);"
             );
             source.AppendLine(
                 "if (response.Value is global::Polyester.Failure<global::Revolbeat.Plum.Core.Rpc.PlumRpcError>(var error)) throw new global::Revolbeat.Plum.Core.Rpc.PlumInvocationException(error);"

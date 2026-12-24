@@ -10,7 +10,8 @@ public static class PlumMemoryPack
     {
         T? value = default;
         int consumed = MemoryPackSerializer.Deserialize(bytes, ref value, metadata);
-        if (consumed != bytes.Length) throw new PlumProtocolException("Unexpected trailing bytes inside a payload segment.");
-        return value;
+        return consumed != bytes.Length
+            ? throw new PlumProtocolException("Unexpected trailing bytes inside a payload segment.")
+            : value;
     }
 }

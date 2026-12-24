@@ -1,12 +1,12 @@
 using Revolbeat.Plum.Core;
 using Revolbeat.Plum.Core.CompilerServices;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract.Models;
 
-namespace TestPluginLoader.Protocol;
+namespace TestPluginLoader.Contract;
 
 /// <summary>Services implemented by the host and called by the loader.</summary>
-[PlumContract("plum.demo.host", 1, typeof(ProtocolSerializationContext))]
-public interface ITestPluginHostProtocol : IPlumHostContractBase
+[PlumContract("plum.demo.host", version: 1, typeof(ProtocolSerializationContext))]
+public interface ITestPluginHost : IPlumHostContractBase
 {
     [PlumOperation(1)]
     Task<string> GetPluginDirectoryAsync(
@@ -19,4 +19,7 @@ public interface ITestPluginHostProtocol : IPlumHostContractBase
         InstallProgress progress,
         CancellationToken cancellationToken = default
     );
+
+    [PlumOperation(3)]
+    Task HoldBenchmarkCallAsync(CancellationToken cancellationToken = default);
 }

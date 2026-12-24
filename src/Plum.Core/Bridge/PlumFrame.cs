@@ -36,20 +36,42 @@ public sealed record PlumFrame(
 
     public byte[] Encode(int maxBytes)
     {
-        int length = checked(HeaderSize + Payload.Length);
+        byte[] bytes = AllocateEncoded(
+            Kind,
+            SessionId,
+            RequestId,
+            OperationId,
+            Status,
+            Payload.Length,
+            maxBytes
+        );
+        Payload.Span.CopyTo(bytes.AsSpan(HeaderSize));
+        return bytes;
+    }
+
+    internal static byte[] AllocateEncoded(
+        PlumFrameKind kind,
+        ulong sessionId,
+        ulong requestId,
+        uint operationId,
+        int status,
+        int payloadLength,
+        int maxBytes
+    )
+    {
+        int length = checked(HeaderSize + payloadLength);
         if (length > maxBytes)
             throw new PlumProtocolException("Frame exceeds the byte limit.");
-        ValidateFields(Kind, SessionId, RequestId, OperationId, Status, Payload.Length);
+        ValidateFields(kind, sessionId, requestId, operationId, status, payloadLength);
         byte[] bytes = new byte[length];
         "PLUM"u8.CopyTo(bytes);
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4), 1);
-        bytes[6] = (byte)Kind;
+        bytes[6] = (byte)kind;
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(8), (uint)length);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(12), OperationId);
-        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(16), SessionId);
-        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(24), RequestId);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(32), Status);
-        Payload.Span.CopyTo(bytes.AsSpan(HeaderSize));
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(12), operationId);
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(16), sessionId);
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(24), requestId);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(32), status);
         return bytes;
     }
 

@@ -10,6 +10,7 @@
     <PackageProjectUrl>https://github.com/revolbeat/plum</PackageProjectUrl>
     <RepositoryUrl>https://github.com/revolbeat/plum</RepositoryUrl>
     <RuntimeIdentifiers>win-x64;linux-x64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    <Features>runtime-async=on</Features>
   </PropertyGroup>
 
   <ItemGroup>

@@ -8,8 +8,10 @@ namespace Revolbeat.Plum.Core.Serialization;
 [PlumFormatterSchema(1)]
 public sealed class PlumBigIntegerFormatter : MemoryPackFormatter<BigInteger>
 {
-    public override void Serialize<TBufferWriter>(ref MemoryPackWriter<TBufferWriter> writer, scoped ref BigInteger value) =>
-        writer.WriteUnmanagedArray(value.ToByteArray());
+    public override void Serialize<TBufferWriter>(
+        ref MemoryPackWriter<TBufferWriter> writer,
+        scoped ref BigInteger value
+    ) => writer.WriteUnmanagedArray(value.ToByteArray());
 
     public override void Deserialize(ref MemoryPackReader reader, scoped ref BigInteger value)
     {

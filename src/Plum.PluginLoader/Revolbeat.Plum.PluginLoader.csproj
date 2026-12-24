@@ -1,14 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Plum.Core\Revolbeat.Plum.Core.csproj" />
     <PackageReference Include="Universe.MemoryPack" />
   </ItemGroup>
-
-  <PropertyGroup>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-  </PropertyGroup>
 
   <PropertyGroup>
     <PackageId>Revolbeat.Plum.PluginLoader</PackageId>

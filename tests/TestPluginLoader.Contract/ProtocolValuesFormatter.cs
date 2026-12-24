@@ -1,8 +1,8 @@
 using MemoryPack;
 using Revolbeat.Plum.Core.CompilerServices;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract.Models;
 
-namespace TestPluginLoader.Protocol;
+namespace TestPluginLoader.Contract;
 
 /// <summary>Static member-wise codec avoiding the pinned generator's wide unmanaged-member batching.</summary>
 [PlumFormatterSchema(

@@ -10,4 +10,5 @@ public readonly partial union PlumError(
     ProtocolMismatchFailure,
     ProtocolFailure,
     TransportFailure,
-    ConnectionTimeout);
+    ConnectionTimeout
+);

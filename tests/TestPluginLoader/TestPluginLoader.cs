@@ -1,13 +1,30 @@
 using System.Collections.Concurrent;
-using TestPluginLoader.Protocol;
-using TestPluginLoader.Protocol.Models;
+using TestPluginLoader.Contract;
+using TestPluginLoader.Contract.Models;
 
 namespace TestPluginLoader;
 
 /// <summary>Demo behavior only: records installations without loading assemblies or writing files.</summary>
-public sealed partial class TestPluginLoader : ITestPluginLoaderProtocol
+public sealed partial class TestPluginLoader : ITestPluginClient
 {
     private readonly ConcurrentDictionary<string, InstalledPlugin> _plugins = new();
+    private int _benchmarkProbeEntries;
+
+    public async ValueTask<int> BenchmarkLengthAsync(
+        byte[] payload,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (payload.Length == BenchmarkPayload.HoldBytes)
+            await Host.HoldBenchmarkCallAsync(cancellationToken).ConfigureAwait(false);
+        if (payload.Length == BenchmarkPayload.ProbeBytes)
+            Interlocked.Increment(ref _benchmarkProbeEntries);
+        return payload.Length;
+    }
+
+    public ValueTask<int> GetBenchmarkProbeEntriesAsync() =>
+        ValueTask.FromResult(Volatile.Read(ref _benchmarkProbeEntries));
 
     public ValueTask<ProtocolValues> EchoValuesAsync(
         ProtocolValues values,
@@ -33,7 +50,7 @@ public sealed partial class TestPluginLoader : ITestPluginLoaderProtocol
 
         // Await a reverse call while the original host -> loader call is still pending.
         // The host may re-enter this loader from its progress handler.
-        await Host.ReportProgressAsync(new(plugin.Id, 100), cancellationToken);
+        await Host.ReportProgressAsync(new(plugin.Id, Percent: 100), cancellationToken);
         return installed;
     }
 

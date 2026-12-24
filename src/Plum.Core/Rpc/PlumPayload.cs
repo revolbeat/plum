@@ -8,17 +8,27 @@ public static class PlumPayload
 {
     public static byte[] Pack(params byte[][] segments)
     {
-        int length = 0;
-        foreach (byte[] segment in segments) length = checked(length + sizeof(uint) + segment.Length);
-        byte[] output = new byte[length];
-        int offset = 0;
+        byte[] output = new byte[checked((int)GetPackedLength(segments))];
+        WriteSegments(segments, output);
+        return output;
+    }
+
+    internal static long GetPackedLength(byte[][] segments)
+    {
+        long length = 0;
+        foreach (byte[] segment in segments)
+            length = checked(length + sizeof(uint) + segment.Length);
+        return length;
+    }
+
+    internal static void WriteSegments(byte[][] segments, Span<byte> output)
+    {
         foreach (byte[] segment in segments)
         {
-            BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(offset), (uint)segment.Length);
-            segment.CopyTo(output, offset + sizeof(uint));
-            offset += sizeof(uint) + segment.Length;
+            BinaryPrimitives.WriteUInt32LittleEndian(output, (uint)segment.Length);
+            segment.AsSpan().CopyTo(output[sizeof(uint)..]);
+            output = output[(sizeof(uint) + segment.Length)..];
         }
-        return output;
     }
 }
 
@@ -28,7 +38,8 @@ public ref struct PlumPayloadReader(ReadOnlySpan<byte> payload)
 
     public ReadOnlySpan<byte> Read()
     {
-        if (_remaining.Length < sizeof(uint)) throw new PlumProtocolException("Missing payload segment length.");
+        if (_remaining.Length < sizeof(uint))
+            throw new PlumProtocolException("Missing payload segment length.");
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(_remaining);
         if (length > (uint)(_remaining.Length - sizeof(uint)))
             throw new PlumProtocolException("Truncated payload segment.");
@@ -37,8 +48,9 @@ public ref struct PlumPayloadReader(ReadOnlySpan<byte> payload)
         return segment;
     }
 
-    public void EnsureEnd()
+    public readonly void EnsureEnd()
     {
-        if (!_remaining.IsEmpty) throw new PlumProtocolException("Unexpected trailing payload segments.");
+        if (!_remaining.IsEmpty)
+            throw new PlumProtocolException("Unexpected trailing payload segments.");
     }
 }
